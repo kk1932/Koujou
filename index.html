@@ -126,7 +126,7 @@ cv.addEventListener("pointerdown",e=>{e.preventDefault();const r=cv.getBoundingC
 cv.addEventListener("pointermove",e=>{const p=loc(e);
  if(!ptr.has(e.pointerId)){ghost=cellAt(p.x,p.y);return}
  ptr.set(e.pointerId,p);
- if(mode=="pinch"&&ptr.size>=2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ if(mode=="pinch"&&ptr.size>=2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
   if(pd>0)zoomTo(d/pd,mx,my);camX-=mx-pmx;camY-=my-pmy;pd=d;pmx=mx;pmy=my;return}
  if(mode=="pan"){camX-=p.x-pmx;camY-=p.y-pmy;pmx=p.x;pmy=p.y;return}
  if(mode=="build"){const c=cellAt(p.x,p.y);ghost=c;if(lastC&&c.x==lastC.x&&c.y==lastC.y)return;apply(c,lastC);lastC=c}});
@@ -301,7 +301,6 @@ function frame(now){
  if(showTbl)drawTable();
  requestAnimationFrame(frame)}
 // ---- save / load (localStorage) ----
-const KEY="factory-gas-v10",VER=10;
 function loadRaw(cb){let s="";try{s=localStorage.getItem(KEY)||""}catch(e){}cb(s)}
 function saveRaw(s){try{localStorage.setItem(KEY,s)}catch(e){}}
 function save(){S.t=Date.now();S.bl=BL.map(b=>[b.x,b.y,b.t,b.d,b.rc]);try{saveRaw(JSON.stringify(S))}catch(e){}}
