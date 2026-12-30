@@ -8,13 +8,13 @@
 <style>
 html,body{margin:0;height:100%;background:#000;color-scheme:dark;overflow:hidden;overscroll-behavior:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#onlinePanel{position:fixed;z-index:20;left:10px;top:10px;width:224px;padding:10px;background:rgba(12,12,12,.94);border:1px solid #555;border-radius:8px;color:#fff;font:12px system-ui,sans-serif;box-sizing:border-box}#onlinePanel b{display:block;font-size:13px;margin-bottom:7px}#onlinePanel input,#onlinePanel button{width:100%;box-sizing:border-box;margin-top:5px;padding:8px;background:#080808;color:#fff;border:1px solid #555;border-radius:5px;font:12px system-ui,sans-serif}#onlinePanel button:active{background:#333}#onlineStatus{margin-top:7px;color:#aaa;line-height:1.4;overflow-wrap:anywhere}#onlineCode{font-size:18px;letter-spacing:2px;color:#fff}
+
 </style>
 </head>
 <body>
-<div id="onlinePanel"><b>KOUJOU ONLINE</b><button id="createRoom">新しい共有工場を作る</button><input id="roomCode" maxlength="12" placeholder="参加コード"><button id="joinRoom">コードで参加</button><div id="onlineCode"></div><div id="onlineStatus">オフライン：通常のローカル工場</div></div>
+
 <canvas id="c"></canvas>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
 <script>
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 // types: 1 belt,2 drill,3 furnace,4 assembler,5 lab,6 sink,7 splitter,8 blast furnace,9 mega assembler,10 silo,11 solar,12 thermal,13 pumpjack,14 refinery,15 chem plant,16 complex,17 tunnel in,18 tunnel out
@@ -131,7 +131,6 @@ function uiHit(x,y){
  if(y>H-LAY.ph)return{t:"none"};
  return null}
 function apply(c,last){
- if(onlineRoom&&!isLeader&&!applyingRemote){queueOperation({kind:"act",x:c.x,y:c.y,last:last?{x:last.x,y:last.y}:null,tool:S.tool,dir:S.dir});return}
  const tl=S.tool;
  if(tl==19){erase(c.x,c.y);return}
  if(tl==20){const b=CELLS.get(ck(c.x,c.y));if(b&&b.t==22){b.rc=(b.rc+1)%18;say("選別: "+IN[b.rc]);return}if(b&&isCraft(b.t)&&crec(b).length>1){const L=crec(b);let r=b.rc;do{r=(r+1)%L.length}while(L[r].tech!=null&&!hasT(L[r].tech));b.rc=r;mkB(b);say("レシピ: "+IN[L[r].out])}return}
@@ -144,7 +143,7 @@ function finishCopy(){if(!sel)return;const x0=Math.min(sel.a.x,sel.b.x),x1=Math.
  if(!L.length){say("範囲内に施設がありません");return}
  let mx=1e9,my=1e9,Mx=-1e9,My=-1e9;for(const b of L){mx=Math.min(mx,b.x);my=Math.min(my,b.y);Mx=Math.max(Mx,b.x+b.s-1);My=Math.max(My,b.y+b.s-1)}
  S.bp={w:Mx-mx+1,h:My-my+1,it:L.map(b=>[b.x-mx,b.y-my,b.t,b.d,b.rc])};S.bpr=0;S.tool=31;say("コピー "+L.length+"個(約"+fmt(L.reduce((a,b)=>a+BASEC[b.t],0))+")。置きたい位置を押す")}
-function pasteAt(c){if(onlineRoom&&!isLeader&&!applyingRemote){if(S.bp)queueOperation({kind:"paste",x:c.x,y:c.y,bp:S.bp,bpr:S.bpr});return}if(!S.bp){say("先に「コピー」で範囲を選んでください");return}
+function pasteAt(c){if(!S.bp){say("先に「コピー」で範囲を選んでください");return}
  const bp=bpRot(S.bp,S.bpr);let ok=0,occ=0,res=0,mon=0;
  for(const[dx,dy,t,d,rc]of bp.it){const x=c.x+dx,y=c.y+dy,s=SZ[t];let free=true;
   for(let j=0;j<s&&free;j++)for(let i=0;i<s;i++)if(CELLS.has(ck(x+i,y+j))){free=false;break}
@@ -162,7 +161,7 @@ cv.addEventListener("pointerdown",e=>{e.preventDefault();const r=cv.getBoundingC
   if(u.t=="pal"){const k=u.k;if(k==21){if(S.tool==31&&S.bp){S.bpr=(S.bpr+1)%4;say("設計図を回転 "+S.bpr*90+"°")}else{S.dir=(S.dir+1)%4;say(HINT[21])}}else if(k==23){showTbl=true}else if(k==32){showStat=true}else if(k==33){S.cong=!S.cong;say(S.cong?HINT[33]:"渋滞表示 OFF")}
    else if(LOCK[k]!=null&&!hasT(LOCK[k]))say("研究で解禁: "+TECH[LOCK[k]].n);else{S.tool=k;say(HINT[k])}}
   else if(u.t=="zoom"){if(u.k==3){S.skin=((S.skin||0)+1)%SKINS.length;say("スキン: "+SKINS[S.skin].n)}else if(u.k==2){home();say("原点へ戻る")}else zoomTo(u.k==0?1.25:0.8,W/2,H/2)}
-  else if(u.t=="tech"){if(onlineRoom&&!isLeader){queueOperation({kind:"research",k:u.k});return}const T=TECH[u.k],c=tc(u.k),ok=techOK(u.k);say(T.n+"  赤"+c[0]+(c[1]?" 緑"+c[1]:"")+(c[2]?" 青"+c[2]:"")+(!T.inf&&hasT(u.k)?"  済":ok?"":"  先に前提の研究を"));if(ok&&S.cur!=u.k){S.cur=u.k;S.pg=[0,0,0]}}
+  else if(u.t=="tech"){const T=TECH[u.k],c=tc(u.k),ok=techOK(u.k);say(T.n+"  赤"+c[0]+(c[1]?" 緑"+c[1]:"")+(c[2]?" 青"+c[2]:"")+(!T.inf&&hasT(u.k)?"  済":ok?"":"  先に前提の研究を"));if(ok&&S.cur!=u.k){S.cur=u.k;S.pg=[0,0,0]}}
   else if(u.t=="pres"){say("長押しでロケット打ち上げ(転生)");hold={t:"pres",t0:performance.now(),need:1500}}
   else if(u.t=="none"){}
   else{say("長押しでデータ削除");hold={t:"wipe",t0:performance.now(),need:2500}}
@@ -239,7 +238,6 @@ function sim(dt){tick++;track(dt);const B=2*beltM();
    if(S.pg.every((v,i)=>v>=c[i])){const T=TECH[S.cur];if(T.inf)S.inf++;else S.tech.push(S.cur);say("研究完了: "+T.n);S.cur=-1;S.pg=[0,0,0]}}}}}
 function launch(){const L=S.launch+1,keep={launch:L,inf:S.inf,d:200+500*L,bp:S.bp,cong:S.cong,skin:S.skin};S=Object.assign(fresh(),keep);clearAll();floats=[];fx=[];home();say("打ち上げ成功!転生 "+L+" 回目")}
 function doHold(){
- if(onlineRoom&&!isLeader){queueOperation({kind:hold.t=="pres"?"rocket":"wipe"});hold=null;return}
  if(hold.t=="pres"){if(S.parts>=ROCKET_N&&!rocket)rocket={t:0}}
  else{S=fresh();clearAll();floats=[];fx=[]}hold=null}
 
@@ -302,8 +300,8 @@ function frame(now){
  const dt=Math.min((now-last)/1000,0.4);last=now;clk+=dt;dl=Math.max(0,Math.sin(clk/120*6.2832));
  {const r=cv.getBoundingClientRect();if(r.width&&(r.width!=W||r.height!=H))resize()}
  if(hold&&now-hold.t0>hold.need)doHold();
- if(rocket&&(!onlineRoom||isLeader)){rocket.t+=dt;if(rocket.t>=3){rocket=null;launch()}}
- const n=Math.max(1,Math.ceil(dt/0.04));if(!onlineRoom||isLeader)for(let i=0;i<n;i++)sim(dt/n);
+ if(rocket){rocket.t+=dt;if(rocket.t>=3){rocket=null;launch()}}
+ const n=Math.max(1,Math.ceil(dt/0.04));for(let i=0;i<n;i++)sim(dt/n);
  ipsT+=dt;if(ipsT>=1){const inc=dlv/ipsT;S.ips=S.ips*0.7+inc*0.3;HI.push(inc);if(HI.length>60)HI.shift();for(let k=0;k<18;k++){HP[k].push(PA[k]/ipsT);HC[k].push(CA[k]/ipsT);PA[k]=0;CA[k]=0;if(HP[k].length>60){HP[k].shift();HC[k].shift()}}dlv=0;ipsT=0}
  for(const f of floats)f.t+=dt;floats=floats.filter(f=>f.t<0.9);for(const f of fx)f.t+=dt;fx=fx.filter(f=>f.t<0.6);
  g.fillStyle="#000";g.fillRect(0,0,W,H);
@@ -430,7 +428,7 @@ function frame(now){
  if(showStat)drawStats();
  requestAnimationFrame(frame)}
 
-/* ---- Firebase shared factory: separate from local save ---- */
+/* ---- save / load (Apps Script PropertiesService, localStorage fallback) ---- */
 const firebaseConfig={apiKey:"AIzaSyAhYxvTXGEik75vzUjrzWMRW3_RxJjqrc",authDomain:"new-year-2027-f60e2.firebaseapp.com",databaseURL:"https://new-year-2027-f60e2-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"new-year-2027-f60e2",storageBucket:"new-year-2027-f60e2.firebasestorage.app",messagingSenderId:"744064801181",appId:"1:744064801181:web:cfe471a415c33ffbe8b774"};
 let onlineRoom=false,isLeader=false,applyingRemote=false,db=null,roomRef=null,stateRef=null,opsRef=null,leaderRef=null,roomUid="",roomId="",opsListening=false;
 const onlineStatus=document.getElementById("onlineStatus"),onlineCode=document.getElementById("onlineCode");
@@ -447,7 +445,7 @@ async function startOnline(code){if(!firebase.apps.length)firebase.initializeApp
 document.getElementById("createRoom").addEventListener("click",async()=>{try{netStatus("共有工場を作成中…");if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const cred=await firebase.auth().signInAnonymously();roomUid=cred.user.uid;let code,exists=true;while(exists){code=Math.random().toString(36).slice(2,12).toUpperCase();exists=(await firebase.database().ref("rooms/"+code+"/state").once("value")).exists()}S=fresh();clearAll();rocket=null;roomId=code;roomRef=firebase.database().ref("rooms/"+code);stateRef=roomRef.child("state");await stateRef.set({s:fresh(),b:[],rocket:null});await startOnline(code)}catch(e){onlineRoom=false;isLeader=false;netStatus("作成失敗: "+e.message)}});
 document.getElementById("joinRoom").addEventListener("click",async()=>{try{const code=document.getElementById("roomCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{4,12}$/.test(code)){netStatus("参加コードは英数字4〜12文字です");return}netStatus("共有工場を確認中…");if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const snap=await firebase.database().ref("rooms/"+code+"/state").once("value");if(!snap.exists()){netStatus("そのコードの共有工場はありません");return}await startOnline(code)}catch(e){onlineRoom=false;isLeader=false;netStatus("参加失敗: "+e.message)}});
 
-// ---- save / load (Apps Script PropertiesService, localStorage fallback) ----
+
 const GAS=typeof google!=="undefined"&&google.script&&google.script.run;
 function loadRaw(cb){
  if(GAS){google.script.run.withSuccessHandler(s=>cb(s||"")).withFailureHandler(()=>cb("")).loadData()}
@@ -455,7 +453,7 @@ function loadRaw(cb){
 function saveRaw(s){
  if(GAS){google.script.run.withFailureHandler(()=>{}).saveData(s)}
  else{try{localStorage.setItem(KEY,s)}catch(e){}}}
-function save(){if(onlineRoom){if(isLeader)publishSnapshot();return}S.t=Date.now();S.bl=BL.map(b=>[b.x,b.y,b.t,b.d,b.rc]);try{saveRaw(JSON.stringify(S))}catch(e){}}
+function save(){S.t=Date.now();S.bl=BL.map(b=>[b.x,b.y,b.t,b.d,b.rc]);try{saveRaw(JSON.stringify(S))}catch(e){}}
 loadRaw(s=>{
  try{if(s){const o=JSON.parse(s);if(o.v===VER)S=Object.assign(fresh(),o)}}catch(e){}
  loadBL();const a=Math.min((Date.now()-S.t)/1000,28800);if(a>5)S.d+=S.ips*a*0.5;
